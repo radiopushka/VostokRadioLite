@@ -30,8 +30,8 @@ bins=45
 basscut=0.0003333333
 [agc]
 attack=0.0015
-release=0.00004
-target=1800e+7
+release=0.00014
+target=1500e+7
 noise_th=48000000000
 [highpass]
 alpha=0.020417
