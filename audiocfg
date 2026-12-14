@@ -29,9 +29,9 @@ save_harmonics=0.01
 bins=45
 basscut=0.0003333333
 [agc]
-attack=0.0015
-release=0.00014
-target=1500e+7
+attack=0.004
+release=0.00003
+target=2000e+7
 noise_th=48000000000
 [highpass]
 alpha=0.020417
