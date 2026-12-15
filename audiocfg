@@ -5,8 +5,8 @@ discard_samples=0
 [MPX]
 pilot_amp=0.09
 stereo_ratio=1.0
-stereo_limit=500000000000000000000
-stereo_release=1.0
+stereo_limit=50000000000000000000000
+stereo_release=0.003
 stereo_lookahead=5
 composite_alg=0
 negmod=0
