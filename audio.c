@@ -32,8 +32,10 @@ float pre_amp = 0.7;
 float post_amp =  1;
 float limit_value = 2.3e9;
 float* l_release;
+float* l_attack;
 float harmonic_diff = 0.6;
 int lookahead = 3;
+float mlt_ratio = 0.4;
 //the raspberry pi zero can do 9 bins max
 int bins = 9;//valid values: 5,9,15,30,45
 //pre limiter equalization
@@ -276,6 +278,11 @@ void setup_globals_from_config(char* file){
         harmonic_diff = atof(harmonic_diff_f);
         printf("harmonic diff: %f\n",harmonic_diff);
     }
+    char* mlt_ratio_f = get_value_by(cfg,"limiter","ratio");
+    if(mlt_ratio_f){
+        mlt_ratio = atof(mlt_ratio_f);
+        printf("multiband limiter/compressor ratio: %f\n",mlt_ratio);
+    }
 
     char* bins_f = get_value_by(cfg,"limiter","bins");
     if(bins_f){
@@ -325,7 +332,7 @@ void setup_globals_from_config(char* file){
 
 }
 //setup the eq and limiter release
-void setup_from_config(float* eq,float* release,char* file){
+void setup_from_config(float* eq,float* release,float* attack,char* file){
 
     CfgRaster cfg = read_cfg_file(file);
     if(!cfg)
@@ -336,6 +343,7 @@ void setup_from_config(float* eq,float* release,char* file){
 
         char* e_val = get_value_by(cfg,"eq",val);
         char* r_val = get_value_by(cfg,"release",val);
+        char* a_val = get_value_by(cfg,"attack",val);
         if(e_val){
             eq[i] = atof(e_val);
             printf("eq %d: %f\n",i,eq[i]);
@@ -343,6 +351,10 @@ void setup_from_config(float* eq,float* release,char* file){
         if(r_val){
             release[i] = atof(r_val);
             printf("release %d: %.10f\n",i,release[i]);
+        }
+        if(a_val){
+          attack[i] = atof(a_val);
+          printf("attack: %d: %.10f\n",i,attack[i]);
         }
 
     }
@@ -394,11 +406,13 @@ int main(int argn,char* argv[]){
     float eq_helper_s[bins];
     pre_eq = malloc(sizeof(float)*bins);
     l_release = malloc(sizeof(float)*bins);
+    l_attack = malloc(sizeof(float)*bins);
     for(int i = 0;i<bins;i++){
         eq[i] = 1;
         eq_s[i] = 1;
         pre_eq[i] = 1;
-        l_release[i] = 0.5;
+        l_release[i] = 0.0001;
+        l_attack[i] = 0.5;
     }
     //user setting eq
 
@@ -437,7 +451,7 @@ int main(int argn,char* argv[]){
     }*/
     //user setting eq and release
     if(argn >= 2){
-        setup_from_config(eq,l_release,argv[1]);
+        setup_from_config(eq,l_release,l_attack,argv[1]);
     }
 
   //fast lookahead composite clipper
@@ -602,15 +616,15 @@ int main(int argn,char* argv[]){
             }
             suma = find_amp(amplitude_stereo,bins);
 
-            adjust_eq(eq_s,amplitude_stereo,rsmp_st->rastoyanee,bins,limit_value*2.0f,suma,eq_helper_s,l_release,harmonic_diff);
-            float stval = (resamp_get_signal(rsmp_st,eq_s)*post_amp)*stereo_ratio;
+            adjust_eq(eq_s,amplitude_stereo,rsmp_st->rastoyanee,bins,limit_value*2.0f,suma,eq_helper_s,l_release,l_attack,harmonic_diff);
+            float stval = (resamp_get_signal(rsmp_st,eq_s,mlt_ratio)*post_amp)*stereo_ratio;
             if(stokke)
               stval=run_Lookahead(stokke,stval,stereo_limit,stereo_release);
 
 
 
-            adjust_eq(eq,amplitude_stereo,rsmp->rastoyanee,bins,limit_value*2.0f,suma,eq_helper,l_release,harmonic_diff);
-            float val = resamp_get_signal(rsmp,eq);
+            adjust_eq(eq,amplitude_stereo,rsmp->rastoyanee,bins,limit_value*2.0f,suma,eq_helper,l_release,l_attack,harmonic_diff);
+            float val = resamp_get_signal(rsmp,eq,mlt_ratio);
 
             if(mono_delay)
               val=run_Lookahead_delay(mono_delay,val);
@@ -757,5 +771,7 @@ exit:
     free(output);
     free(synth_19);
     free(synth_38);
+    free(l_release);
+    free(l_attack);
     alsa_pipe_exit();
 }

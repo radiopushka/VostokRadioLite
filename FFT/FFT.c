@@ -227,7 +227,7 @@ while (ic < dend) {
     return rsmp->amplitude;
 }
 
-float resamp_get_signal(struct FFT_rsmp *rsmp, float* eq){
+float resamp_get_signal(struct FFT_rsmp *rsmp, float* eq, float ratio){
     float** restrict lp_r = rsmp->lpf_r_i+1;
     if(lp_r >= rsmp->lpf_r_l)
         lp_r = rsmp->lpf_r_v;
@@ -258,7 +258,7 @@ float resamp_get_signal(struct FFT_rsmp *rsmp, float* eq){
         lpi++;
         lpr++;
         ic=ic+2;
-        output += sval*(*eq);
+        output += (sval*(*eq))*ratio+(1-ratio)*sval;
     }
     return output;
 }

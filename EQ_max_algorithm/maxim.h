@@ -3,7 +3,7 @@
 
 //FFT resampling based limiter and bandwidth expander
 float find_amp(float* fft_out,int bins);
-void adjust_eq(float* eq,float* fft_out,int* rastoyane,int bins,float limit,float suma,float* helper,float* release,float harmonic_diff);
+void adjust_eq(float* eq,float* fft_out,int* rastoyane,int bins,float limit,float suma,float* helper,float* release,float* attack,float harmonic_diff);
 
 //gain controller
 struct Gain_Control{

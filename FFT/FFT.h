@@ -51,7 +51,7 @@ int get_resamp_size(struct FFT_rsmp *rsmp);
 float* resamp_pre_process(struct FFT_rsmp *rsmp, float in,float* eq);
 
 // get the audio signal after fourier resampling
-float resamp_get_signal(struct FFT_rsmp *rsmp, float* eq);
+float resamp_get_signal(struct FFT_rsmp *rsmp, float* eq,float ratio);
 
 void free_resamp(struct FFT_rsmp *rsmp);
 

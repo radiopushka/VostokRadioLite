@@ -19,9 +19,10 @@ float find_amp(float *fft_out, int bins){
  * f1_ratio = f1_ratio_old * compression + (1 - compression) / elements
  *
  */
-void adjust_eq(float *eq,float* fft_out,int* rastoyane, int bins, float limit,float suma,float* helper,float* restrict release,float harmonic_diff){
+void adjust_eq(float *eq,float* fft_out,int* rastoyane, int bins, float limit,float suma,float* helper,float* restrict release,float* restrict attack,float harmonic_diff){
     float max_diff = harmonic_diff;
     float* restrict release_ittr = release;
+    float* restrict attack_ittr = attack;
     if(suma<limit){
         for(float* restrict ei = eq;ei<eq+bins;ei++){
             float teq = 1.0;
@@ -78,7 +79,7 @@ void adjust_eq(float *eq,float* fft_out,int* rastoyane, int bins, float limit,fl
                 float t_gain = eq_targ/current;
                 float d_gain = t_gain-next;
 
-                next = next+(d_gain/distance_x);
+                next = next+((d_gain/distance_x)*(*attack_ittr));
             }else if (eq_targ > current){
 
                 if(current < 1.0)
@@ -94,6 +95,7 @@ void adjust_eq(float *eq,float* fft_out,int* rastoyane, int bins, float limit,fl
             }
             *eq_ittr=next;
             release_ittr++;
+            attack_ittr++;
 
         }
     }
@@ -144,15 +146,17 @@ void gain_control(struct Gain_Control* gc, float levo, float pravo){
 
 
 
-    float rms_val = sum;
+    float rms_val = sum*gc->gain;
   
 
-        if(rms_val*gc->gain > target ){
-            gc->gain = gc->gain - attack;
-        }else if (rms_val*(gc->gain) < target){
+        
+        if(rms_val > target ){
+            float gain_delta=(gc->gain-target/(rms_val));
+            gc->gain = gc->gain - attack*gain_delta;
+        }else if (rms_val < target){
 
             if(rms_val < gc->noise_th){
-                float divider=(1-(rms_val/gc->noise_th))*release;
+                float divider=(1-(sum/gc->noise_th))*release;
                 gc->gain = gc->gain + divider;
             }else{
                 gc->gain = gc->gain + release;
