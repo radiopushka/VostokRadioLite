@@ -155,7 +155,7 @@ void gain_control(struct Gain_Control* gc, float levo, float pravo){
             gc->gain = gc->gain - attack*gain_delta;
         }else if (rms_val < target){
 
-            if(rms_val < gc->noise_th){
+            if(sum < gc->noise_th){
                 float divider=(1-(sum/gc->noise_th))*release;
                 gc->gain = gc->gain + divider;
             }else{
