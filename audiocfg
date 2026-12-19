@@ -5,15 +5,15 @@ discard_samples=0
 [MPX]
 pilot_amp=0.09
 stereo_ratio=1.0
-stereo_limit=50000000000000000000000000
-stereo_release=0.003
-stereo_lookahead=5
+stereo_limit=5000000000000000000000000000000
+stereo_release=1.0
+stereo_lookahead=1
 composite_alg=0
 negmod=0
 c1_mpx=1
 c2_mpx=0
 antialias=0
-release=0.0025
+release=0.0020
 lookahead=400
 a0=0.04
 a1=0.92
@@ -32,7 +32,7 @@ basscut=0.00003333333
 [agc]
 attack=0.001
 release=0.0002
-target=4500e+7
+target=4700e+7
 noise_th=4500000
 [highpass]
 alpha=0.020417
@@ -84,7 +84,7 @@ boost=0.70
 43=506000000
 44=0.000001
 [release]
-0=0.00029762
+0=0.0000029762
 1=0.000000001
 2=0.00000000001
 3=0.000000000001
