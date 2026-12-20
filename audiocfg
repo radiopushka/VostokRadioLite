@@ -14,7 +14,7 @@ c1_mpx=1
 c2_mpx=0
 antialias=0
 release=0.00036458
-lookahead=12
+lookahead=16
 a0=0.04
 a1=0.92
 a2=0.04
@@ -30,8 +30,8 @@ bins=45
 ratio=0.6
 basscut=0.00003333333
 [agc]
-attack=0.1
-release=0.001
+attack=0.05
+release=0.0005
 target=4000e+7
 noise_th=4500000
 [highpass]
