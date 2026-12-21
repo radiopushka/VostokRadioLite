@@ -451,7 +451,7 @@ int main(int argn,char* argv[]){
     }*/
     //user setting eq and release
     if(argn >= 2){
-        setup_from_config(eq,l_release,l_attack,argv[1]);
+        setup_from_config(pre_eq,l_release,l_attack,argv[1]);
     }
 
   //fast lookahead composite clipper
