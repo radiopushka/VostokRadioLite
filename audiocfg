@@ -28,11 +28,11 @@ limit=5000e+11
 save_harmonics=0.1
 bins=45
 ratio=1.0
-basscut=70
+basscut=40
 [agc]
 attack=0.05
 release=0.0001
-target=8000e+7
+target=6000e+7
 noise_th=4500000
 [highpass]
 alpha=0.020417
