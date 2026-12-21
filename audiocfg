@@ -32,7 +32,7 @@ basscut=40
 [agc]
 attack=0.05
 release=0.0001
-target=6100e+7
+target=8000e+7
 noise_th=4500000
 [highpass]
 alpha=0.020417
