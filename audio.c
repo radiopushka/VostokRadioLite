@@ -494,10 +494,10 @@ int main(int argn,char* argv[]){
       start+=step;
     }
 
-    struct LP* anti_alias=LP_init(53000.0,1.0,rate2);
-    struct LP* anti_alias1=LP_init(54000.0,0.707,rate2);
-    struct LP* anti_alias2=LP_init(55000.0,0.707,rate2);
-    struct LP* anti_alias3=LP_init(56000.0,0.707,rate2);
+    struct LP* anti_alias=LP_init(53500.0,0.50980f,rate2);
+    struct LP* anti_alias1=LP_init(53500.0,0.60134f,rate2);
+    struct LP* anti_alias2=LP_init(53500.0,0.89998f,rate2);
+    struct LP* anti_alias3=LP_init(53500.0,2.56292f,rate2);
 
     if(mpx_anti_alias){
         aa_m=anti_aliasing_init(cv_frame,3);
