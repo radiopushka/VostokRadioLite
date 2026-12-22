@@ -13,6 +13,7 @@ struct Lookahead* init_Lookahead(int size){
   strt->gain=1.0f;
   strt->buff_size=size;
   strt->l_index=0;
+  strt->max_peak=0.0;
   strt->ring_buffer=malloc(sizeof(float)*size);
 
   //create buffer
@@ -21,7 +22,7 @@ struct Lookahead* init_Lookahead(int size){
   
   return strt;
 }
-float run_Lookahead(struct Lookahead* obj,float input,float limit,float release){
+float run_Lookahead(struct Lookahead* obj,float input,float limit,float activate,float release){
   //pull out the current sample
   int index_tracking=obj->l_index;
   int bsize=obj->buff_size;
@@ -70,6 +71,13 @@ float run_Lookahead(struct Lookahead* obj,float input,float limit,float release)
     float cap = limit / old_mval;
     if (gain > cap) gain = cap;
     if (gain > 1.0f) gain = 1.0f;
+
+  }
+
+  float opeak=obj->max_peak;
+  opeak=opeak*release;
+  if(old_mval>opeak){
+      opeak=old_mval;
   }
 
 
@@ -77,7 +85,17 @@ float run_Lookahead(struct Lookahead* obj,float input,float limit,float release)
 
 
   //scale the sample
-  float rval=sample_tek*gain;
+  
+  float rval=sample_tek;
+  float rvala=fabsf(sample_tek);
+  float ratio = 0.0;
+  float threshold = opeak*activate;
+  if(rvala > threshold){
+    ratio = (rvala-threshold)/(opeak-threshold);
+    rval=(rval*gain)*(ratio)+rval*(1.0-ratio);
+  }
+
+  obj->max_peak=opeak;
   //clip
   if(rval > limit)
     rval=limit;

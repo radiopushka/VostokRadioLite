@@ -88,7 +88,7 @@ struct FFT_rsmp *FFT_resample_init(int bins,int ring_buffer_delay, float fs, flo
                 ac = ac + cos(counter);
                 as = as + sin(counter);
                 counter += shifter;
-                if(counter > M_PI*2.0){
+                if(counter >= M_PI*2.0){
                     counter -= M_PI*2.0;
                 }
             }

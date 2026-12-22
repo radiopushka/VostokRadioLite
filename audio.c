@@ -8,6 +8,7 @@
 #include "./anti-alias/aliasing.h"
 #include "./matrix_controller/head.h"
 #include "./lookahead/lookahead.h"
+#include "./Notch/notch.h"
 
 //the Raspberry Pi will have no cli control, purely config file based
 //CPU is limited
@@ -28,6 +29,7 @@ int c1_MPX = 1;
 int c2_MPX = 1;
 float bass_cut = 80.0f;
 //post AGC limiter amp and image spectral limiter
+float activate = 0.5;
 float pre_amp = 0.7;
 float post_amp =  1;
 float limit_value = 2.3e9;
@@ -278,6 +280,12 @@ void setup_globals_from_config(char* file){
         harmonic_diff = atof(harmonic_diff_f);
         printf("harmonic diff: %f\n",harmonic_diff);
     }
+    char* activate_f = get_value_by(cfg,"limiter","activate");
+    if(activate_f){
+        activate = atof(activate_f);
+        printf("composite clip activate threshold: %f\n",activate);
+    }
+
     char* mlt_ratio_f = get_value_by(cfg,"limiter","ratio");
     if(mlt_ratio_f){
         mlt_ratio = atof(mlt_ratio_f);
@@ -475,6 +483,17 @@ int main(int argn,char* argv[]){
     struct Lookahead* mono_delay=init_Lookahead(stereo_lookahead);
     struct Lookahead* composite_delay=init_Lookahead(composite_lookahead);
 
+    //19khz protection
+    int filters=50;
+    float step=6000.0/filters;
+    float start=16000.0;
+    struct Notch** stproc=malloc(filters*sizeof(struct Notch));
+    for(int i=0;i<filters;i++){
+
+      stproc[i]=Notch_init(start,500.0,rate2);
+      start+=step;
+    }
+
     if(mpx_anti_alias){
         aa_m=anti_aliasing_init(cv_frame,3);
         aa_s=anti_aliasing_init(cv_frame,3);
@@ -619,7 +638,7 @@ int main(int argn,char* argv[]){
             adjust_eq(eq_s,amplitude_stereo,rsmp_st->rastoyanee,bins,limit_value*2.0f,suma,eq_helper_s,l_release,l_attack,harmonic_diff);
             float stval = (resamp_get_signal(rsmp_st,eq_s,mlt_ratio)*post_amp)*stereo_ratio;
             if(stokke)
-              stval=run_Lookahead(stokke,stval,stereo_limit,stereo_release);
+              stval=run_Lookahead(stokke,stval,stereo_limit,1.0,stereo_release);
 
 
 
@@ -689,24 +708,10 @@ int main(int argn,char* argv[]){
 
                 float pilot_lag=w19*p_amp;
                 //composite clip algorithm, set to 1 for ignoring 38khz
-                if(composite_alg){
-                  //stereo: the 38khz makes it spend the same amount of time in the negative domain as well as the positive
-                  //mono: can be both positive or negative, but we need to leave the same amount of headroom for the 38khz signal
-                  composite=(fabsf(stereo)+fabsf(mono));
-                  float composite_buffered=(w38*stereo+mono);
-                  float intermediate=run_Lookahead(cmpl,composite,int_value,composite_release);
-                  float gain_value=cmpl->gain;
-                  composite=run_Lookahead_delay(composite_delay,composite_buffered)*gain_value;
-                  //clip the output just in case
-                  if(composite > int_value)
-                    composite=int_value;
-                  if(composite < -int_value)
-                    composite=-int_value;
-
-
-                }else{
-                  composite=(w38*stereo+mono);
-                  composite=run_Lookahead(cmpl,composite,int_value,composite_release);
+                composite=(w38*stereo+mono);
+                composite=run_Lookahead(cmpl,composite,int_value,activate,composite_release);
+                for(int i=0;i<filters;i++){ 
+                  composite=do_Notch(stproc[i],composite);
                 }
                 
                 float sample = (composite)*limit_audio;
@@ -744,6 +749,10 @@ int main(int argn,char* argv[]){
     }
 
 exit:
+    for(int i=0;i<filters;i++){
+      free(stproc[i]);
+    }
+    free(stproc);
     free_resamp(rsmp);
     free_resamp(rsmp_st);
 
