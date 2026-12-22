@@ -494,7 +494,10 @@ int main(int argn,char* argv[]){
       start+=step;
     }
 
-    struct LP* anti_alias=LP_init(53000.0,4,rate2);
+    struct LP* anti_alias=LP_init(53000.0,1.0,rate2);
+    struct LP* anti_alias1=LP_init(54000.0,0.707,rate2);
+    struct LP* anti_alias2=LP_init(55000.0,0.707,rate2);
+    struct LP* anti_alias3=LP_init(56000.0,0.707,rate2);
 
     if(mpx_anti_alias){
         aa_m=anti_aliasing_init(cv_frame,3);
@@ -716,6 +719,9 @@ int main(int argn,char* argv[]){
                   composite=do_Notch(stproc[i],composite);
                 }
                 composite=LP_process(anti_alias,composite);
+                composite=LP_process(anti_alias1,composite);
+                composite=LP_process(anti_alias2,composite);
+                composite=LP_process(anti_alias3,composite);
                 
                 float sample = (composite)*limit_audio;
                 sample=sample+pilot_lag;
@@ -757,6 +763,9 @@ exit:
     }
     free(stproc);
     free(anti_alias);
+    free(anti_alias1);
+    free(anti_alias2);
+    free(anti_alias3);
     free_resamp(rsmp);
     free_resamp(rsmp_st);
 
