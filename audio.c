@@ -490,7 +490,7 @@ int main(int argn,char* argv[]){
     struct Notch** stproc=malloc(filters*sizeof(struct Notch));
     for(int i=0;i<filters;i++){
 
-      stproc[i]=Notch_init(start,500.0,rate2);
+      stproc[i]=Notch_init(start,240.0,rate2);
       start+=step;
     }
 
