@@ -494,7 +494,7 @@ int main(int argn,char* argv[]){
       start+=step;
     }
 
-    struct LP* anti_alias=LP_init(53000.0,4.0,rate2);
+    struct LP* anti_alias=LP_init(53000.0,4,rate2);
 
     if(mpx_anti_alias){
         aa_m=anti_aliasing_init(cv_frame,3);
