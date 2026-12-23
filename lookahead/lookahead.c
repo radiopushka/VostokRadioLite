@@ -79,13 +79,13 @@ float run_Lookahead(struct Lookahead* obj,float input,float limit,float activate
   float opeak=obj->max_peak;
   if(old_mval>opeak){
       float ngi=(opeak-old_mval)/(distance+1.0f);
-      opeak=opeak-(ngi);//to track slow bass
+      opeak=opeak-(ngi*release);//to track slow bass
   }else if (old_mval<opeak){
 
     float ngi=(opeak-old_mval)/(distance+1.0f);
     opeak=opeak+(ngi);
-    if(opeak < limit)
-      opeak=limit;
+   // if(opeak < limit)
+     // opeak=limit;
     //if(opeak<old_mval){
      // opeak=old_mval;
     //}
