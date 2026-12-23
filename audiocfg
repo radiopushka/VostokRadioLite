@@ -31,7 +31,7 @@ bins=45
 ratio=1.0
 basscut=20
 [agc]
-attack=0.05
+attack=0.01
 release=0.0003
 target=8000e+8
 noise_th=4500000
