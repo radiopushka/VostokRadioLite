@@ -22,6 +22,7 @@ struct Lookahead* init_Lookahead(int size){
   
   return strt;
 }
+//at this point this is not a lookahead limiter anymore but a waveshaper algorithm
 float run_Lookahead(struct Lookahead* obj,float input,float limit,float activate,float release){
   //pull out the current sample
   int index_tracking=obj->l_index;
@@ -56,20 +57,21 @@ float run_Lookahead(struct Lookahead* obj,float input,float limit,float activate
   //get out the gain and scale the max value
   float gain=obj->gain;
   float old_mval=max_val;
-  max_val=max_val*gain;
+  //max_val=max_val*gain;
 
   //limiting/clipping algorithm
-  if(max_val>limit){
+  if(old_mval>limit){
     //calculate the slope of the attack
     float t_gain=limit/old_mval;
     float gain_delta=gain-t_gain;
     float ngi=gain_delta/(distance+1.0f);
     gain=gain-ngi;
 
-  }else if(max_val<limit){
-    gain += release;
-    float cap = limit / old_mval;
-    if (gain > cap) gain = cap;
+  }else if(old_mval<limit && gain != 1.0f){
+    float gain_delta=1.0-gain;
+    float ngi=gain_delta/(distance+1.0f);
+
+    gain += ngi;
     if (gain > 1.0f) gain = 1.0f;
 
   }
@@ -77,13 +79,14 @@ float run_Lookahead(struct Lookahead* obj,float input,float limit,float activate
   float opeak=obj->max_peak;
   if(old_mval>opeak){
       float ngi=(opeak-old_mval)/(distance+1.0f);
-      opeak=opeak-ngi;
+      opeak=opeak-(ngi*release);//to track slow bass
   }else if (old_mval<opeak){
 
-    opeak=opeak*release;
-    if(opeak<old_mval){
-      opeak=old_mval;
-    }
+    float ngi=(opeak-old_mval)/(distance+1.0f);
+    opeak=opeak+(ngi);
+    //if(opeak<old_mval){
+     // opeak=old_mval;
+    //}
   }
 
 

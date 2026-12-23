@@ -13,8 +13,8 @@ negmod=0
 c1_mpx=1
 c2_mpx=0
 antialias=0
-release=0.03
-lookahead=32
+release=0.01
+lookahead=100
 a0=0.25
 a1=0.5
 a2=0.25
@@ -22,7 +22,7 @@ baseband_hpf_en=1
 baseband_hpf_freq=700.0
 [limiter]
 pre_amp=1
-activate=0.7
+activate=0.99
 lookahead=1
 post_amp=0.007
 limit=280e+9
@@ -31,7 +31,7 @@ bins=45
 ratio=1.0
 basscut=5
 [agc]
-attack=0.01
+attack=0.005
 release=0.0003
 target=9000e+8
 noise_th=4500000
@@ -85,7 +85,7 @@ boost=0.60
 43=0.0
 44=0.0
 [release]
-0=0.000000000000000000029762
+0=0.0000000000000000029762
 1=0.0000000000000001
 2=0.000000000000001
 3=0.000000000000001

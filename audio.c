@@ -479,8 +479,8 @@ int main(int argn,char* argv[]){
     struct Lookahead* cmpl=init_Lookahead(composite_lookahead);
    //the closest thing to stokkemask
    //limit the amplitude of 38khz;
-    struct Lookahead* stokke=init_Lookahead(stereo_lookahead);
-    struct Lookahead* mono_delay=init_Lookahead(stereo_lookahead);
+    //struct Lookahead* stokke=init_Lookahead(stereo_lookahead);
+    //struct Lookahead* mono_delay=init_Lookahead(stereo_lookahead);
     struct Lookahead* composite_delay=init_Lookahead(composite_lookahead);
 
     //19khz protection
@@ -642,16 +642,16 @@ int main(int argn,char* argv[]){
 
             adjust_eq(eq_s,amplitude_stereo,rsmp_st->rastoyanee,bins,limit_value*2.0f,suma,eq_helper_s,l_release,l_attack,harmonic_diff);
             float stval = (resamp_get_signal(rsmp_st,eq_s,mlt_ratio)*post_amp)*stereo_ratio;
-            if(stokke)
-              stval=run_Lookahead(stokke,stval,stereo_limit,1.0,stereo_release);
+            //if(stokke)
+             // stval=run_Lookahead(stokke,stval,stereo_limit,1.0,stereo_release);
 
 
 
             adjust_eq(eq,amplitude_stereo,rsmp->rastoyanee,bins,limit_value*2.0f,suma,eq_helper,l_release,l_attack,harmonic_diff);
             float val = resamp_get_signal(rsmp,eq,mlt_ratio);
 
-            if(mono_delay)
-              val=run_Lookahead_delay(mono_delay,val);
+            //if(mono_delay)
+            //  val=run_Lookahead_delay(mono_delay,val);
 
             *i_mb = val*post_amp;
             *i_sb = stval;
@@ -781,10 +781,10 @@ exit:
     free_Lookahead(cmpl);
     free_Lookahead(composite_delay);
 
-    if(stokke)
-      free_Lookahead(stokke);
-    if(mono_delay)
-      free_Lookahead(mono_delay);
+    //if(stokke)
+     // free_Lookahead(stokke);
+   // if(mono_delay)
+     // free_Lookahead(mono_delay);
 
     free(pre_eq);
     free(recbuff);

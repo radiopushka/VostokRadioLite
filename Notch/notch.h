@@ -2,12 +2,12 @@
 #define NOTCH
 
 struct Notch {
-    double b0, b1, b2, a1, a2;
-    double s1, s2;   /* DF2T state */
+    float b0, b1, b2, a1, a2;
+    float s1, s2;   /* DF2T state */
 };
 
 struct LP {
-    double b0, b1, b2, a1, a2, s1, s2;
+    float b0, b1, b2, a1, a2, s1, s2;
 };
 
 
