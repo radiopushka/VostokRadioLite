@@ -14,7 +14,7 @@ c1_mpx=1
 c2_mpx=0
 antialias=0
 release=1.0042e-05
-lookahead=3
+lookahead=2
 a0=0.25
 a1=0.5
 a2=0.25
@@ -22,7 +22,7 @@ baseband_hpf_en=1
 baseband_hpf_freq=700.0
 [limiter]
 pre_amp=1
-activate=0.95
+activate=0.97
 lookahead=1
 post_amp=0.007
 limit=280e+9
