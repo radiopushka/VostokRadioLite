@@ -23,7 +23,7 @@ baseband_hpf_freq=700.0
 [limiter]
 pre_amp=1
 activate=0.8
-lookahead=2
+lookahead=1
 post_amp=0.007
 limit=240e+9
 save_harmonics=0.15
