@@ -484,7 +484,7 @@ int main(int argn,char* argv[]){
     struct Lookahead* composite_delay=init_Lookahead(composite_lookahead);
 
     //19khz protection
-    int filters=50;
+    int filters=100;
     float step=6000.0/filters;
     float start=16000.0;
     struct Notch** stproc=malloc(filters*sizeof(struct Notch));
