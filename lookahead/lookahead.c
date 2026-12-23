@@ -84,6 +84,8 @@ float run_Lookahead(struct Lookahead* obj,float input,float limit,float activate
 
     float ngi=(opeak-old_mval)/(distance+1.0f);
     opeak=opeak+(ngi);
+    if(opeak < limit)
+      opeak=limit;
     //if(opeak<old_mval){
      // opeak=old_mval;
     //}
