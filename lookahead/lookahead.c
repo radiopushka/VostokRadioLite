@@ -102,7 +102,11 @@ float run_Lookahead(struct Lookahead* obj,float input,float limit,float activate
   float ratio = 0.0;
   float threshold = opeak*activate;
   if(rvala > threshold){
-    ratio = (rvala-threshold)/(opeak-threshold);
+    float t = (rvala - threshold) / (opeak - threshold);
+    if (t > 1.0f) t = 1.0f;
+    if (t < 0.0f) t = 0.0f;
+    ratio = 0.5f * (1.0f - cosf((float)M_PI * t));
+   // ratio = (rvala-threshold)/(opeak-threshold);
     rval=(rval*gain)*(ratio)+rval*(1.0-ratio);
   }
 
