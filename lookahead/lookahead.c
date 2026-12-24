@@ -110,7 +110,7 @@ float run_Lookahead(struct Lookahead* obj,float input,float limit,float activate
   float rval=sample_tek;
   float rvala=fabsf(sample_tek);
   float top = limit;
-  float threshold = top*activate;
+  float threshold = top*activate*gain;
   if(rvala > threshold){
     float t = (rvala-threshold) / (limit-threshold);
     float ratio = tanhf(9.010914*t);
