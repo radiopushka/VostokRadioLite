@@ -28,13 +28,18 @@ float run_Lookahead(struct Lookahead* obj,float input,float limit,float activate
   int index_tracking=obj->l_index;
   int bsize=obj->buff_size;
   float sample_tek=obj->ring_buffer[index_tracking];
+  float samp_abs=fabsf(sample_tek);
   index_tracking++;
   if(index_tracking>=bsize)
       index_tracking=0;
 
-  float max_val=fabsf(sample_tek);
+  //float max_val=fabsf(sample_tek);
+  float next_offending=samp_abs;
   int distance=0;
+  int counted=1;
 
+  float gain=obj->gain;
+  float fake_limit=limit/gain;
   //loop through the ring buffer and find the max value
   //find it's distance from the current sample
   for(int i=1;i<bsize;i++){
@@ -42,9 +47,10 @@ float run_Lookahead(struct Lookahead* obj,float input,float limit,float activate
     index_tracking++;
     if(index_tracking>=bsize)
       index_tracking=0;
-    if(cval>max_val){
-      max_val=cval;
+    if(cval>fake_limit && counted){
+      next_offending=cval;
       distance=i;
+      counted=0;
     }
   }
   //place our value at the start of the buffer, increment,check overflow;
@@ -55,28 +61,32 @@ float run_Lookahead(struct Lookahead* obj,float input,float limit,float activate
 
   obj->l_index=index_tracking;
   //get out the gain and scale the max value
-  float gain=obj->gain;
-  float old_mval=max_val;
+  //float old_mval=max_val;
   //max_val=max_val*gain;
 
   //limiting/clipping algorithm
-  if(old_mval>limit){
+  if(next_offending>fake_limit){
     //calculate the slope of the attack
-    float t_gain=limit/old_mval;
+    float t_gain=limit/next_offending;
     float gain_delta=gain-t_gain;
     float ngi=gain_delta/(distance+1.0f);
     gain=gain-ngi;
 
-  }else if(old_mval<limit && gain != 1.0f){
-    float gain_delta=1.0-gain;
-    float ngi=gain_delta/(distance+1.0f);
+  }else if(next_offending<fake_limit ){
+    //float gain_delta=1.0-gain;
+    //float ngi=gain_delta/(distance+1.0f);
 
-    gain += ngi*release;
+
+    float cap=limit/next_offending;
+    //gain = gain+gain*(1.0f-(next_offending/limit));
+    gain = gain+release;
+    if(gain > cap)
+      gain = cap;
     if (gain > 1.0f) gain = 1.0f;
 
   }
 
-  float opeak=obj->max_peak;
+  /*float opeak=obj->max_peak;
   if(old_mval>opeak){
       float ngi=(opeak-old_mval)/(distance+1.0f);
       opeak=opeak-(ngi);//to track slow bass
@@ -84,12 +94,12 @@ float run_Lookahead(struct Lookahead* obj,float input,float limit,float activate
 
     float ngi=(opeak-old_mval)/(distance+1.0f);
     opeak=opeak-(ngi);
-    if(opeak < limit)
-      opeak=limit;
+    //if(opeak < limit)
+     // opeak=limit;
     //if(opeak<old_mval){
      // opeak=old_mval;
     //}
-  }
+  }*/
 
 
   obj->gain=gain;
@@ -99,18 +109,19 @@ float run_Lookahead(struct Lookahead* obj,float input,float limit,float activate
   
   float rval=sample_tek;
   float rvala=fabsf(sample_tek);
-  float ratio = 0.0;
-  float threshold = opeak*activate;
+  float top = limit;
+  float threshold = top*activate;
   if(rvala > threshold){
-    float t = (rvala - threshold) / (opeak - threshold);
-    if (t > 1.0f) t = 1.0f;
-    if (t < 0.0f) t = 0.0f;
-    ratio = 0.5f * (1.0f - cosf((float)M_PI * t));
-   // ratio = (rvala-threshold)/(opeak-threshold);
+    float t = (rvala-threshold) / (limit-threshold);
+    float ratio = tanhf(9.010914*t);
     rval=(rval*gain)*(ratio)+rval*(1.0-ratio);
   }
-
-  obj->max_peak=opeak;
+  /*float t = rvala / limit;
+  if (t > 1.0f) t = 1.0f;                   
+  float ratio = activate * (1.0f - cosf((float)M_PI * t));   
+  rval = (rval * gain) * ratio + rval * (1.0f - ratio);
+*/
+  //obj->max_peak=opeak;
   //clip
   if(rval > limit)
     rval=limit;
