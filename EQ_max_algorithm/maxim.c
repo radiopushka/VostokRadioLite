@@ -1,5 +1,6 @@
 #include "maxim.h"
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -19,10 +20,12 @@ void adjust_eq(float *eq, float *fft_out, int bins, float *restrict limit,
 
       if (target < current) {
 
-        next = next * (1.0f - *attack_ittr);
+        next = next - *attack_ittr;
+        if (next < 0.0f)
+          next = 0.0f;
       } else if (target > current) {
 
-        next = next * (1.0f + *release_ittr);
+        next = next + *release_ittr;
         if (next > 1.0)
           next = 1.0;
       }
@@ -79,8 +82,10 @@ void gain_control(struct Gain_Control *gc, float levo, float pravo) {
   float rms_val = sum * gc->gain;
 
   if (rms_val > target) {
-    float gain_delta = (gc->gain - target / (rms_val));
-    gc->gain = gc->gain - attack * gain_delta;
+    // float gain_delta = (gc->gain - target / (rms_val));
+    gc->gain = gc->gain - attack;
+    if (gc->gain < 0.0f)
+      gc->gain = 0.0f;
   } else if (rms_val < target) {
 
     if (sum < gc->noise_th) {
@@ -88,7 +93,10 @@ void gain_control(struct Gain_Control *gc, float levo, float pravo) {
       gc->gain = gc->gain + divider;
     } else {
       gc->gain = gc->gain + release;
+      if (gc->gain > 1000.0f)
+        gc->gain = 1000.0f;
     }
+    // printf("gain: %f\n", gc->gain);
   }
 }
 
