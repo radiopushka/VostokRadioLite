@@ -626,8 +626,8 @@ int main(int argn, char *argv[]) {
         // float sample = stereo+mono;
 
         if (decode_mpx) {
-          int *L = oi++;
           int *R = oi++;
+          int *L = oi++;
           FM_MPX_decode(mpx, sample, w38, L, R);
 
         } else {
