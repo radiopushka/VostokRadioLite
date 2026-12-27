@@ -2,6 +2,10 @@
 
 **FM/AM Broadcast Processor and Audio Maximizer for Edge Devices — tuned for Raspberry Pi.**
 
+Authors:
+- Evan Nikitin
+- DeepSeek AI
+
 ~75% single-core utilization with the provided settings on a Raspberry Pi A+ Rev 1.1. Almost as loud as Orban, Optimod, and friends...
 
 Designed for use with the [Raspberry Pi DAC+ module](https://www.raspberrypi.com/products/dac-plus/).
