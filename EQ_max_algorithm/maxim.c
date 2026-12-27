@@ -84,19 +84,19 @@ void gain_control(struct Gain_Control *gc, float levo, float pravo) {
 
   if (rms_val > target) {
     // float gain_delta = (gc->gain - target / (rms_val));
-    gc->gain = gc->gain - attack;
+    gc->gain = gc->gain * attack;
     if (gc->gain < 0.0f)
       gc->gain = 0.0f;
   } else if (rms_val < target) {
 
     if (sum < gc->noise_th) {
       float divider = (sum / gc->noise_th) * release;
-      gc->gain = gc->gain + divider;
+      gc->gain = gc->gain * (1.0f + divider);
       if (gc->gain > 1000.0f)
         gc->gain = 1000.0f;
 
     } else {
-      gc->gain = gc->gain + release;
+      gc->gain = gc->gain * (1.0f + release);
       if (gc->gain > 1000.0f)
         gc->gain = 1000.0f;
     }
