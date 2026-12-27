@@ -14,7 +14,6 @@ pre_amp=1
 lookahead=1
 post_amp=0.17
 limit=3000e+6
-bins=45
 ratio=1.0
 basscut=5
 [agc]

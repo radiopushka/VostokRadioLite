@@ -22,6 +22,9 @@ const float nint_value = -2147400000.0;
 // rates fixed to 48khz and 192 khz
 
 int decode_mpx = 0;
+// is an AM transmitter
+int am_transmitter = 0;
+float am_cutoff = 5000.0f;
 
 // user settings:
 float pilot_amp = 0.15;
@@ -37,7 +40,8 @@ float *l_attack;
 int lookahead = 3;
 float mlt_ratio = 0.4;
 // the raspberry pi zero can do 9 bins max
-int bins = 9; // valid values: 5,9,15,30,45
+// always 45 bins now, mandatory as of 2027
+int bins = 45; // valid values: 5,9,15,30,45
 // pre limiter equalization
 float *pre_eq;
 // gain controller
@@ -130,6 +134,11 @@ void setup_globals_from_config(char *file) {
     decode_mpx = atoi(decode_f);
     printf("MPX decoding\n");
   }
+  char *am_f = get_value_by(cfg, "audio", "am_transmitter");
+  if (am_f) {
+    am_transmitter = atoi(am_f);
+    printf("AM transmitter\n");
+  }
 
   // MPX settings
   char *pilot_amp_f = get_value_by(cfg, "MPX", "pilot_amp");
@@ -155,6 +164,13 @@ void setup_globals_from_config(char *file) {
 
     printf("baseband_highpass\n");
   }
+  char *amlpf_f = get_value_by(cfg, "MPX", "am_cutoff");
+  if (amlpf_f) {
+    am_cutoff = atoi(amlpf_f);
+
+    printf("am transmitter cutoff: %f\n", am_cutoff);
+  }
+
   char *baseband_hpf_en_freq = get_value_by(cfg, "MPX", "baseband_hpf_freq");
   if (baseband_hpf_en_freq) {
     float bs_f = atof(baseband_hpf_en_freq);
@@ -193,15 +209,6 @@ void setup_globals_from_config(char *file) {
   if (mlt_ratio_f) {
     mlt_ratio = atof(mlt_ratio_f);
     printf("multiband compressor ratio: %f\n", mlt_ratio);
-  }
-
-  char *bins_f = get_value_by(cfg, "limiter", "bins");
-  if (bins_f) {
-    int bin_r = atoi(bins_f);
-    if (bin_r == 5 || bin_r == 9 || bin_r == 15 || bin_r == 30 || bin_r == 45) {
-      bins = bin_r;
-    }
-    printf("bins: %d\n", bins);
   }
 
   // gain controller
@@ -337,6 +344,19 @@ int main(int argn, char *argv[]) {
   if (argn >= 2) {
     setup_from_config(pre_eq, l_release, l_attack, limit_value, argv[1]);
   }
+  // configure the compressor to ignore frequencies above the AM cut off for am
+  // transmitter
+  if (am_transmitter) {
+    decode_mpx = 0;
+    pilot_amp = 0.0f;
+    for (int i = 0; i < bins; i++) {
+      float frequency = (i + 1) * (16000.0f / bins);
+      if (frequency > am_cutoff) {
+        limit_value[i] = 0.0f;
+        eq[i] = 0.0f;
+      }
+    }
+  }
   // MPX decoder simulator
   struct FM_MPX *mpx = FM_MPX_decode_init(rate2);
 
@@ -368,6 +388,12 @@ int main(int argn, char *argv[]) {
   struct LP *anti_alias1 = LP_init(53500.0, 0.60134f, rate2);
   struct LP *anti_alias2 = LP_init(53500.0, 0.89998f, rate2);
   struct LP *anti_alias3 = LP_init(53500.0, 2.56292f, rate2);
+
+  // am transmitter filters
+  struct LP *amcf = LP_init(am_cutoff, 0.50980f, rate2);
+  struct LP *amcf1 = LP_init(am_cutoff, 0.60134f, rate2);
+  struct LP *amcf2 = LP_init(am_cutoff, 0.89998f, rate2);
+  struct LP *amcf3 = LP_init(am_cutoff, 2.56292f, rate2);
 
   // stereo matrix regulator and composite limiter
 
@@ -469,7 +495,11 @@ int main(int argn, char *argv[]) {
       float diff = (l - r);
 
       *i_mb = sum;
-      *i_sb = diff;
+      if (pilot_amp == 0.0f) {
+        *i_sb = 0.0f;
+      } else {
+        *i_sb = diff;
+      }
       i_mb++;
       i_sb++;
     }
@@ -557,14 +587,22 @@ int main(int argn, char *argv[]) {
         }
         composite = run_Clipper(composite, int_value);
 
-        for (int i = 0; i < filters; i++) {
-          composite = do_Notch(stproc[i], composite);
-        }
-        composite = LP_process(anti_alias, composite);
-        composite = LP_process(anti_alias1, composite);
-        composite = LP_process(anti_alias2, composite);
-        composite = LP_process(anti_alias3, composite);
+        if (am_transmitter) {
 
+          composite = LP_process(amcf, composite);
+          composite = LP_process(amcf1, composite);
+          composite = LP_process(amcf2, composite);
+          composite = LP_process(amcf3, composite);
+
+        } else {
+          for (int i = 0; i < filters; i++) {
+            composite = do_Notch(stproc[i], composite);
+          }
+          composite = LP_process(anti_alias, composite);
+          composite = LP_process(anti_alias1, composite);
+          composite = LP_process(anti_alias2, composite);
+          composite = LP_process(anti_alias3, composite);
+        }
         if (baseband_hpf_en) {
           baseband_hpf = baseband_hpf * (1.0 - baseband_alpha) +
                          composite * baseband_alpha;
@@ -622,6 +660,12 @@ exit:
   free(anti_alias1);
   free(anti_alias2);
   free(anti_alias3);
+
+  free(amcf);
+  free(amcf1);
+  free(amcf2);
+  free(amcf3);
+
   printf("free filters\n");
   free_resamp(rsmp);
   free_resamp(rsmp_st);
