@@ -14,18 +14,19 @@ void adjust_eq(float *eq, float *fft_out, int bins, float *restrict limit,
   for (float *restrict eq_ittr = eq; eq_ittr < eq + bins;
        eq_ittr++, fft_out_ittr++) {
     if (*fft_out_ittr != 0) {
-      float current = *fft_out_ittr;
       float next = *eq_ittr;
+      float amplitude = *fft_out_ittr;
+      float current = amplitude * next;
       float target = *limit_l;
 
       if (target < current) {
 
-        next = next - *attack_ittr;
+        next = next * (*attack_ittr);
         if (next < 0.0f)
           next = 0.0f;
       } else if (target > current) {
 
-        next = next + *release_ittr;
+        next = next * (1.0f + *release_ittr);
         if (next > 1.0)
           next = 1.0;
       }
@@ -89,8 +90,11 @@ void gain_control(struct Gain_Control *gc, float levo, float pravo) {
   } else if (rms_val < target) {
 
     if (sum < gc->noise_th) {
-      float divider = (1 - (sum / gc->noise_th)) * release;
+      float divider = (sum / gc->noise_th) * release;
       gc->gain = gc->gain + divider;
+      if (gc->gain > 1000.0f)
+        gc->gain = 1000.0f;
+
     } else {
       gc->gain = gc->gain + release;
       if (gc->gain > 1000.0f)
