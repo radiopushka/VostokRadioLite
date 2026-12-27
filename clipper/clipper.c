@@ -14,7 +14,7 @@ float run_Clipper(float input, float limit) {
   }
 
   float diff = rval - clipped;
-  diff = diff * 0.10;
+  diff = diff * 0.03;
 
   // rval = run_FIR(diff, clipped, obj);
   rval = clipped - diff;
@@ -42,7 +42,7 @@ float run_cleanup_Clipper(float input, float limit) {
   }
 
   float diff = rval - clipped;
-  diff = diff * 0.10;
+  diff = diff * 0.03;
 
   // rval = run_FIR(diff, clipped, obj);
   rval = clipped - diff;
