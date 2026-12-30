@@ -2,6 +2,7 @@
 #include "./FFT/FFT.h"
 #include "./FM_simulator/simulator.h"
 #include "./Notch/notch.h"
+#include "./RDS/RDS.c"
 #include "./clipper/clipper.h"
 #include "alsa_pipe/alsa_pipe.h"
 #include <limits.h>
@@ -27,7 +28,8 @@ int am_transmitter = 0;
 float am_cutoff = 5000.0f;
 
 // user settings:
-float pilot_amp = 0.15;
+float pilot_amp = 0.09;
+float rds_amp = 0.04;
 int c1_MPX = 1;
 int c2_MPX = 1;
 float bass_cut = 80.0f;
@@ -75,6 +77,15 @@ float DC_r = 0;
 float aDC = 0.0000001;
 float naDC = 1.0 - 0.0000001;
 
+// RDS PS options
+int PI_code;
+int AF = 0;
+int TP = 0;
+int PTY = 9;
+int MS = 1;
+int DI = 1;
+char PS[] = {' ', ' ', ' ', ' ', ' ', ' ', ' ', ' '};
+
 // 38khz limit
 
 // AGC response
@@ -112,6 +123,50 @@ void setup_globals_from_config(char *file) {
     printf("config file not found\n");
     return;
   }
+  // RDS
+  char *PI_code_f = get_value_by(cfg, "RDS", "picode");
+  if (PI_code_f) {
+    PI_code = atoi(PI_code_f);
+
+    printf("[RDS] PI code:%d\n", PI_code);
+  }
+  char *AF_f = get_value_by(cfg, "RDS", "AF");
+  if (AF_f) {
+    AF = atoi(AF_f);
+
+    printf("[RDS] AF:%d\n", AF);
+  }
+  char *PTY_f = get_value_by(cfg, "RDS", "PTY");
+  if (PTY_f) {
+    PTY = atoi(PTY_f);
+
+    printf("[RDS] PTY:%d\n", PTY);
+  }
+  char *MS_f = get_value_by(cfg, "RDS", "MS");
+  if (MS_f) {
+    MS = atoi(MS_f);
+
+    printf("[RDS] MS:%d\n", MS);
+  }
+  char *DI_f = get_value_by(cfg, "RDS", "DI");
+  if (DI_f) {
+    DI = atoi(DI_f);
+
+    printf("[RDS] DI(stereo):%d\n", DI);
+  }
+  char *PS_f = get_value_by(cfg, "RDS", "PS");
+  if (PS_f) {
+    int st_size = strlen(PS_f);
+    int itr = 8;
+    if (st_size < itr)
+      itr = st_size;
+    for (int i = 0; i < itr; i++) {
+      PS[i] = PS_f[i];
+    }
+
+    printf("[RDS] PS: %c%c%c%c%c%c%c%c\n", PS[0], PS[1], PS[2], PS[3], PS[4],
+           PS[5], PS[6], PS[7]);
+  }
 
   // audio playback recording
   char *recording_f = get_value_by(cfg, "audio", "iface");
@@ -145,6 +200,11 @@ void setup_globals_from_config(char *file) {
   if (pilot_amp_f) {
     pilot_amp = atof(pilot_amp_f);
     printf("pilot amp: %f\n", pilot_amp);
+  }
+  char *rds_amp_f = get_value_by(cfg, "MPX", "rds_amp");
+  if (rds_amp_f) {
+    rds_amp = atof(rds_amp_f);
+    printf("rds amp: %f\n", rds_amp);
   }
 
   char *c1_mpx_f = get_value_by(cfg, "MPX", "c1_mpx");
@@ -344,11 +404,13 @@ int main(int argn, char *argv[]) {
   if (argn >= 2) {
     setup_from_config(pre_eq, l_release, l_attack, limit_value, argv[1]);
   }
+  set_RDS_ps(PI_code, AF, TP, PTY, MS, DI, PS);
   // configure the compressor to ignore frequencies above the AM cut off for am
   // transmitter
   if (am_transmitter) {
     decode_mpx = 0;
     pilot_amp = 0.0f;
+    rds_amp = 0.0f;
     for (int i = 0; i < bins; i++) {
       float frequency = (i + 1) * (16000.0f / bins);
       if (frequency > am_cutoff) {
@@ -399,29 +461,45 @@ int main(int argn, char *argv[]) {
 
   // mpx syntheizer
 
-  long double shifter_19 = ((19000.0) / (rate2 * 4.0)) * (2 * M_PI);
-  long double shifter_38 = shifter_19 * 2;
+  long double shifter_19 = ((19000.0) / (rate2 * 4.0)) * (2.0 * M_PI);
+  long double shifter_38 = shifter_19 * 2.0;
+  long double shifter_57 = shifter_19 * 3.0;
+  long double shifter_2 = shifter_19 / 8.0;
 
   float *synth_19 = malloc(sizeof(float) * mpx_b);
   float *synth_38 = malloc(sizeof(float) * mpx_b);
+  float *synth_57 = malloc(sizeof(float) * mpx_b);
+  float *synth_2 = malloc(sizeof(float) * mpx_b);
 
   float *synth_38_i = synth_38;
+  float *synth_57_i = synth_57;
   float *synth_19_i = synth_19;
+  float *synth_2_i = synth_2;
   long double count = 0;
   for (int i = 0; i < mpx_b; i++) {
     long double a19 = 0;
     long double a38 = 0;
+    long double a57 = 0;
+    long double a2 = 0;
     for (int i = 0; i < 4; i++) {
       a19 = a19 + sinl(shifter_19 * count);
       a38 = a38 + sinl(shifter_38 * count);
+      a57 = a57 + sinl(shifter_57 * count);
+      a2 = a2 + sinl(shifter_2 * count);
       count = count + 1.0;
     }
+    *synth_2_i = a2 / 4.0;
+    *synth_57_i = a57 / 4.0;
     *synth_19_i = a19 / 4.0;
     *synth_38_i = a38 / 4.0;
+    synth_2_i++;
+    synth_57_i++;
     synth_19_i++;
     synth_38_i++;
   }
 
+  float rds_waveform_approx_e = rds_setup_ramp(synth_2, mpx_b);
+  printf("rds waveform approximation error: %f\n", rds_waveform_approx_e);
   if (setup_alsa_pipe(recording, playback, &ch1, &ch2, &rate1, &rate2, rate1) ==
       -1) {
     printf("alsa error\n");
@@ -432,7 +510,11 @@ int main(int argn, char *argv[]) {
 
   printf("rate1: %d rate2: %d\n", rate1, rate2);
 
+  float limit_audio = (1 - (pilot_amp + rds_amp));
+  float rds_v = rds_amp * int_value;
+  float pilot_v = pilot_amp * int_value;
   int mpx_count = 0;
+  int rds_data_ready = 0;
   while (1) {
 
     int status;
@@ -540,8 +622,6 @@ int main(int argn, char *argv[]) {
     i_mb = midbuff_m;
     i_sb = midbuff_s;
 
-    float limit_audio = (1 - pilot_amp);
-    float pilot_v = pilot_amp * int_value;
     register float p_amp = (pilot_v);
     for (int i = 0; i < half_b; i++) {
       register float monod = *i_mb;
@@ -556,6 +636,14 @@ int main(int argn, char *argv[]) {
         register float w19 = synth_19[mpx_count];
         // oversampling mask 48khz to 192khz, do not make square waves in the
         // frequency domain
+        register float w57 = synth_57[mpx_count];
+        register float w2 = synth_2[mpx_count];
+
+        register int mpx_prev = mpx_count - 1;
+        if (mpx_prev < 0)
+          mpx_prev = mpx_b - 1;
+
+        register float w2_prev = synth_2[mpx_prev];
 
         register float stereo = 0.0f;
         register float mono = 0.0f;
@@ -612,6 +700,14 @@ int main(int argn, char *argv[]) {
 
         float sample = (composite)*limit_audio;
         sample = sample + pilot;
+
+        if (rds_amp != 0.0f) {
+          register float rds_cval = w2;
+          register float rds_pval = w2_prev;
+          float rds_wave = rds_encoder_fsm(rds_pval, rds_cval, &rds_data_ready);
+          rds_data_ready = 0;
+          sample = sample + (rds_wave * w57) * rds_v;
+        }
 
         if (sample > INT_MAX) {
           printf("main audio clip: %f %f\n", sample, int_value);
@@ -689,6 +785,8 @@ exit:
   free(output);
   free(synth_19);
   free(synth_38);
+  free(synth_57);
+  free(synth_2);
   free(l_release);
   free(l_attack);
   printf("free components\n");
