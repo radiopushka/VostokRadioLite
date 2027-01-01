@@ -11,7 +11,7 @@ rds_amp=0.08
 c1_mpx=1
 c2_mpx=1
 baseband_hpf_en=1
-baseband_hpf_freq=700.0
+baseband_hpf_freq=300.0
 [limiter]
 pre_amp=1
 lookahead=1
@@ -20,9 +20,9 @@ limit=3000e+6
 ratio=1.0
 basscut=5
 [agc]
-attack=0.9993
+attack=0.993
 release=0.00001
-target=5e+10
+target=8e+10
 noise_th=4500000
 [highpass]
 alpha=0.020417
