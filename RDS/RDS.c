@@ -1,4 +1,5 @@
 
+#include <math.h>
 #include <stdint.h>
 
 enum State { IDLE, NEXT_PS, NEXT_RT_SEG };
@@ -168,26 +169,32 @@ float rds_encoder_fsm(float prev_val, float c_val, int *data_ready) {
 float rds_setup_ramp(float *wave, int bsize) {
   int ramp = 0;
   float init_peak;
+  float error = 1.0f;
+  float *ramp_start_pre;
   for (int i = 1; i < bsize - 1; i++) {
     float prev = wave[i - 1];
     float cur = wave[i];
     float next = wave[i + 1];
     // negative to positive ramp
     if ((ramp == 0) && cur < prev && cur < next) {
-      ramp_start = wave + i;
-      ramp_index = ramp_start;
+      ramp_start_pre = wave + i;
       init_peak = cur;
       ramp = 1;
     }
 
     if ((ramp == 1) && cur > prev && cur > next) {
-      ramp_end = wave + i;
       // peak error should be  -0.000115
-      return init_peak + cur;
-      break;
+      float terror = fabsf(init_peak + cur);
+      if (terror < error) {
+        error = terror;
+        ramp_start = ramp_start_pre;
+        ramp_end = wave + i;
+      }
+      ramp = 0;
     }
   }
-  return -1.0f;
+  ramp_index = ramp_start;
+  return error;
 }
 void set_RDS_frame(uint16_t *data_block) {
   for (int i = 0; i < 4; i++) {

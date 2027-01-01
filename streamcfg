@@ -7,7 +7,7 @@ decode_MPX=1
 PS=Bass FM
 [MPX]
 pilot_amp=0.09
-rds_amp=0.0
+rds_amp=0.08
 c1_mpx=1
 c2_mpx=1
 baseband_hpf_en=0
