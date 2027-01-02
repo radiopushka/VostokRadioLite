@@ -85,6 +85,7 @@ int PTY = 9;
 int MS = 1;
 int DI = 1;
 char PS[] = {' ', ' ', ' ', ' ', ' ', ' ', ' ', ' '};
+char active_RT[64];
 
 // 38khz limit
 
@@ -167,6 +168,12 @@ void setup_globals_from_config(char *file) {
     printf("[RDS] PS: %c%c%c%c%c%c%c%c\n", PS[0], PS[1], PS[2], PS[3], PS[4],
            PS[5], PS[6], PS[7]);
   }
+  char *RT_f = get_value_by(cfg, "RDS", "Static_RT");
+  if (RT_f) {
+    snprintf(active_RT,64,"%s",RT_f);
+
+  }
+
 
   // audio playback recording
   char *recording_f = get_value_by(cfg, "audio", "iface");
@@ -345,6 +352,7 @@ void setup_from_config(float *eq, float *release, float *attack, float *limit,
 }
 int main(int argn, char *argv[]) {
 
+  snprintf(active_RT,64,"Vostok Telekom");
   if (argn >= 2) {
     setup_globals_from_config(argv[1]);
   } else {
@@ -352,6 +360,7 @@ int main(int argn, char *argv[]) {
     sprintf(playback, "default");
   }
   pre_set_settings();
+
 
   int mpx_b = 189999;
 
@@ -405,6 +414,7 @@ int main(int argn, char *argv[]) {
     setup_from_config(pre_eq, l_release, l_attack, limit_value, argv[1]);
   }
   set_RDS_ps(PI_code, AF, TP, PTY, MS, DI, PS);
+  set_RDS_rt(PI_code,AF,TP,PTY,active_RT);
   // configure the compressor to ignore frequencies above the AM cut off for am
   // transmitter
   if (am_transmitter) {

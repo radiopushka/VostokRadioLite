@@ -1,6 +1,7 @@
 
 #include <math.h>
 #include <stdint.h>
+#include <string.h>
 
 enum State { IDLE, NEXT_PS, NEXT_RT_SEG };
 enum State STATE = IDLE;
@@ -21,14 +22,14 @@ float *ramp_index = 0;
 int block_index = 0;
 int rt_index = 0;
 uint16_t block_codes[] = {0x0FC, 0x198, 0x168, 0x1b4};
-uint16_t block_data[] = {0x7000, 0b0000000101001100, 0, 0};
 uint32_t pre_gen_ps[16];
-uint32_t pre_gen_rt[256];
+uint32_t pre_gen_rt[64];
 uint32_t p_bit=0UL;
-int pre_generated_ps = 0;
+
+int AB_bit=0;
 
 int rt_enabled = 0;
-int rt_size = 0;
+int rt_size = 64;
 
 float signal_RDS = 1.0f;
 
@@ -43,12 +44,6 @@ uint32_t create_RDS_word(uint16_t code, uint16_t data) {
   return (((uint32_t)data) << 10) | checkword;
 }
 
-void pre_gen_RDS_words() {
-  for (int i = 0; i < 4; i++) {
-    pre_gen_rt[i] = create_RDS_word(block_codes[i], block_data[i]);
-  }
-}
-
 float rds_encoder_fsm(float prev_val, float c_val, int *data_ready) {
 
   int trigger = (prev_val < 0.0f && c_val >= 0.0f);
@@ -59,15 +54,11 @@ float rds_encoder_fsm(float prev_val, float c_val, int *data_ready) {
   enum State NEXT_STATE = STATE;
   switch (STATE) {
   case IDLE:
-    if (!*data_ready) {
       NEXT_STATE = NEXT_PS;
       BIT_INDEX = 0;
       // 16 bit packet, 10 bit block code
-      block_index = 0;
-      data = pre_gen_ps[block_index];
+      data = pre_gen_ps[0];
       block_index = 1;
-    } else
-      NEXT_STATE = IDLE;
     break;
   case NEXT_PS:
     if (trigger_half) {
@@ -90,8 +81,9 @@ float rds_encoder_fsm(float prev_val, float c_val, int *data_ready) {
         block_index++;
         if (block_index >= 16) {
           block_index = 0;
-          if (rt_enabled)
+          if (rt_enabled){
             NEXT_STATE = NEXT_RT_SEG;
+            }
         }
       }
     }
@@ -114,25 +106,25 @@ float rds_encoder_fsm(float prev_val, float c_val, int *data_ready) {
         int full_index = rt_index + block_index;
         data = pre_gen_rt[full_index];
 
-        if (full_index + 1 >= rt_size) {
-          block_index = 0;
-          NEXT_STATE = NEXT_PS;
-          rt_index = 0;
-          rt_enabled = 0;
-        }
 
         block_index++;
-        if (block_index >= 16) {
-          block_index = 0;
-          NEXT_STATE = NEXT_PS;
-          rt_index += 16;
-        }
+        if (block_index >= 16) { 
+
+            block_index = 0;
+            NEXT_STATE = NEXT_PS;
+            rt_index += 16;
+            if(rt_index >= rt_size){
+              rt_index=0;
+            }
+         }
+        
       }
     }
 
     break;
   }
 
+  *data_ready=(rt_index==0 && STATE != NEXT_RT_SEG);
   //
   STATE = NEXT_STATE;
 
@@ -208,14 +200,6 @@ float rds_setup_ramp(float *wave, int bsize) {
   ramp_index = ramp_start;
   return error;
 }
-void set_RDS_frame(uint16_t *data_block) {
-  for (int i = 0; i < 4; i++) {
-    if (block_data[i] != data_block[i]) {
-      block_data[i] = data_block[i];
-      pre_gen_rt[i] = create_RDS_word(block_codes[i], block_data[i]);
-    }
-  }
-}
 
 // TP is 1 bit, PI_code 16 bits, PTY 5 bits, MS 1 bit
 // PS must be 8 chars
@@ -253,4 +237,46 @@ void set_RDS_ps(uint16_t PI_code, uint16_t AF, int TP, int PTY, int MS, int DI,
       pre_ittr++;
     }
   }
+}
+void set_RDS_rt(uint16_t PI_code, uint16_t AF, int TP, int PTY,
+                char *RT) {
+  char t_RT[64];
+  int len=strlen(RT);
+  for(int i=0;i<64;i++){
+    if(i>=len){
+      t_RT[i]=0x0D;
+    }else{
+      t_RT[i]=RT[i];
+    }
+  }
+  RT=t_RT;
+  rt_enabled=1;
+  int pre_ittr = 0;
+  for (int i = 0; i < 16; i++) {
+    uint16_t block_1 = ((uint16_t)*(RT)) << 8 | ((uint16_t)*(RT + 1));
+    RT = RT + 2;
+    uint16_t block_2 = ((uint16_t)*(RT)) << 8 | ((uint16_t)*(RT + 1));
+    RT = RT + 2;
+    for (int bl = 0; bl < 4; bl++) {
+      uint16_t data = 0;
+      switch (bl) {
+      case 0:
+        data = PI_code;
+        break;
+      case 1:
+        data = (2 << 12) | ((uint16_t)(TP & 1) << 10) | ((uint16_t)(PTY & 31) << 5) |
+               ((uint16_t)(AB_bit & 1) << 4) | i;
+        break;
+      case 2:
+        data = block_1;
+        break;
+      case 3:
+        data = block_2;
+        break;
+      }
+      pre_gen_rt[pre_ittr] = create_RDS_word(block_codes[bl], data);
+      pre_ittr++;
+    }
+  }
+  AB_bit=~AB_bit;
 }
