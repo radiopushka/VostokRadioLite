@@ -24,12 +24,13 @@ uint16_t block_codes[] = {0x0FC, 0x198, 0x168, 0x1b4};
 uint16_t block_data[] = {0x7000, 0b0000000101001100, 0, 0};
 uint32_t pre_gen_ps[16];
 uint32_t pre_gen_rt[256];
+uint32_t p_bit=0UL;
 int pre_generated_ps = 0;
 
 int rt_enabled = 0;
 int rt_size = 0;
 
-float signal = 1.0f;
+float signal_RDS = 1.0f;
 
 uint32_t create_RDS_word(uint16_t code, uint16_t data) {
   uint32_t reg = ((uint32_t)data) << 10;
@@ -62,6 +63,9 @@ float rds_encoder_fsm(float prev_val, float c_val, int *data_ready) {
       NEXT_STATE = NEXT_PS;
       BIT_INDEX = 0;
       // 16 bit packet, 10 bit block code
+      block_index = 0;
+      data = pre_gen_ps[block_index];
+      block_index = 1;
     } else
       NEXT_STATE = IDLE;
     break;
@@ -70,9 +74,14 @@ float rds_encoder_fsm(float prev_val, float c_val, int *data_ready) {
       SIGN = -SIGN;
     }
     if (trigger) {
+      //if (bit) // phase reversal if zero
       uint32_t bit = (data >> (25 - BIT_INDEX)) & 1UL;
-      if (bit) // phase reversal if zero
-        SIGN = -SIGN;
+      p_bit=bit ^ p_bit;
+      if (p_bit) // phase reversal if zero
+        SIGN = 1;
+      else
+        SIGN = -1;
+
       BIT_INDEX++;
       if (BIT_INDEX >= 26) {
         BIT_INDEX = 0;
@@ -94,8 +103,11 @@ float rds_encoder_fsm(float prev_val, float c_val, int *data_ready) {
     }
     if (trigger) {
       uint32_t bit = (data >> (25 - BIT_INDEX)) & 1UL;
-      if (bit) // phase reversal if zero
-        SIGN = -SIGN;
+      p_bit=bit ^ p_bit;
+      if (p_bit) // phase reversal if zero
+        SIGN = 1;
+      else
+        SIGN = -1;
       BIT_INDEX++;
       if (BIT_INDEX >= 26) {
         BIT_INDEX = 0;
@@ -147,7 +159,7 @@ float rds_encoder_fsm(float prev_val, float c_val, int *data_ready) {
   case RIDLE:
     break;
   case RAMP_UP:
-    signal = (*ramp_index);
+    signal_RDS = (*ramp_index);
     ramp_index++;
     if (ramp_index >= ramp_end) {
 
@@ -155,7 +167,7 @@ float rds_encoder_fsm(float prev_val, float c_val, int *data_ready) {
     }
     break;
   case RAMP_DOWN:
-    signal = -(*ramp_index);
+    signal_RDS = -(*ramp_index);
     ramp_index++;
     if (ramp_index >= ramp_end) {
       RNEXT_STATE = RIDLE;
@@ -163,7 +175,7 @@ float rds_encoder_fsm(float prev_val, float c_val, int *data_ready) {
     break;
   }
   RSTATE = RNEXT_STATE;
-  return signal;
+  return signal_RDS;
 }
 
 float rds_setup_ramp(float *wave, int bsize) {
@@ -218,8 +230,10 @@ void set_RDS_ps(uint16_t PI_code, uint16_t AF, int TP, int PTY, int MS, int DI,
     for (int bl = 0; bl < 4; bl++) {
       uint16_t data = 0;
       uint16_t cur_DI = 0;
-      if (i == 3)
+      if (i == 0)
         cur_DI = DI & 1;
+      if (i == 2)
+        cur_DI = 1;
       switch (bl) {
       case 0:
         data = PI_code;

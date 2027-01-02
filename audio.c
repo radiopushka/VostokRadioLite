@@ -78,8 +78,8 @@ float aDC = 0.0000001;
 float naDC = 1.0 - 0.0000001;
 
 // RDS PS options
-int PI_code;
-int AF = 0;
+int PI_code=0x7049;
+int AF = 0xE0;
 int TP = 0;
 int PTY = 9;
 int MS = 1;
@@ -126,7 +126,7 @@ void setup_globals_from_config(char *file) {
   // RDS
   char *PI_code_f = get_value_by(cfg, "RDS", "picode");
   if (PI_code_f) {
-    PI_code = atoi(PI_code_f);
+    PI_code = strtol(PI_code_f,NULL, 16);
 
     printf("[RDS] PI code:%d\n", PI_code);
   }
@@ -464,7 +464,7 @@ int main(int argn, char *argv[]) {
   long double shifter_19 = ((19000.0) / (rate2 * 4.0)) * (2.0 * M_PI);
   long double shifter_38 = shifter_19 * 2.0;
   long double shifter_57 = shifter_19 * 3.0;
-  long double shifter_2 = shifter_19 / 8.0;
+  long double shifter_2 = shifter_19 / 16.0;
 
   float *synth_19 = malloc(sizeof(float) * mpx_b);
   float *synth_38 = malloc(sizeof(float) * mpx_b);
